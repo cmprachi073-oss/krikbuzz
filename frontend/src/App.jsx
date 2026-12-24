@@ -1,21 +1,22 @@
 import { useEffect, useState } from "react";
 import { io } from "socket.io-client";
 
-const socket = io("http://localhost:5000");
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const socket = io(API_URL);
+
 
 function App() {
   const [match, setMatch] = useState(null);
   const [chatMsgs, setChatMsgs] = useState([]);
 
   useEffect(() => {
-    fetch("http://localhost:5000/api/matches/demo")
+    fetch(`${API_URL}/api/matches/demo`)
       .then(r => r.json()).then(setMatch);
 
     socket.on("score", (data) => setMatch(data));
     socket.on("chat", (msg) => setChatMsgs((prev) => [...prev, msg]));
 
-    fetch("http://localhost:5000/api/chat").then(r => r.json()).then(setChatMsgs);
-  }, []);
+   fetch(`${API_URL}/api/chat`).then(r => r.json()).then(setChatMsgs);
 
   if (!match) return <h2>Loading match...</h2>;
 
@@ -67,7 +68,7 @@ function App() {
           <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
             {["0", "1", "4", "6", "W"].map((g) => (
               <button key={g} onClick={() => {
-                fetch("http://localhost:5000/api/predict", {
+                fetch(`${API_URL}/api/predict`,  {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
                   body: JSON.stringify({ user: "Prachi", guess: g })
@@ -93,7 +94,7 @@ function App() {
             <button onClick={() => {
               const input = document.getElementById("chatInput");
               if (!input.value) return;
-              fetch("http://localhost:5000/api/chat", {
+              fetch(`${API_URL}/api/chat`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ user: "Prachi", text: input.value })

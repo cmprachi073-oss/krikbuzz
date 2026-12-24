@@ -148,4 +148,5 @@ app.get("/api/chat", (req, res) => {
   res.json(chats);
 });
 
-server.listen(5000, () => console.log("Server started"));
+const PORT = process.env.PORT || 5000;
+server.listen(PORT, () => console.log("Server started on", PORT));

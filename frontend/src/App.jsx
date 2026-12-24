@@ -17,7 +17,7 @@ function App() {
     socket.on("chat", (msg) => setChatMsgs((prev) => [...prev, msg]));
 
    fetch(`${API_URL}/api/chat`).then(r => r.json()).then(setChatMsgs);
-
+  }, []);
   if (!match) return <h2>Loading match...</h2>;
 
   return (
@@ -57,7 +57,7 @@ function App() {
                 background: b === "W" ? "red" : b === 4 || b === 6 ? "green" : "white",
                 color: b === "W" || b === 4 || b === 6 ? "white" : "black",
                 display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13
-              }}>{b}</span>
+              }}>{b}</span> 
             ))}
           </div>
         </div>
@@ -104,7 +104,7 @@ function App() {
           </div>
         </div>
 
-        {/* BALL BY BALL */}
+        {/* ---BALL BY BALL--- */}
         <h3>Ball by Ball</h3>
         {match.commentary.map((c, i) => (
           <div key={i} style={{ borderBottom: "1px solid #ddd", padding: "8px 0" }}>

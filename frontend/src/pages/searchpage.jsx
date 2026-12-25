@@ -1,5 +1,5 @@
 import { useState } from "react";
-import "./SearchPage.css";
+import "./searchpage.css";
 
 function SearchPage({ onClose }) {
   const [query, setQuery] = useState("");

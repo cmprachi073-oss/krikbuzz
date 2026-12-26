@@ -4,6 +4,7 @@ import SearchPage from "./pages/searchpage";
 import NotificationPage from "./pages/notificationpage";
 import MenuDrawer from "./pages/menudrawer";
 import FanChatPanel from "./pages/fanchatpanel";
+import Login from "./pages/login";
 
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
@@ -17,6 +18,8 @@ function App() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  const [page, setPage] = useState("home");
+  const [user, setUser] = useState(localStorage.getItem("user"));
 
 
   useEffect(() => {
@@ -28,7 +31,7 @@ function App() {
 
    fetch(`${API_URL}/api/chat`).then(r => r.json()).then(setChatMsgs);
   }, []);
-  if (!match) return <h2>Loading match...</h2>;
+if (!match && page !== "login") return <h2>Loading match...</h2>;
 
   return (
     <>
@@ -45,13 +48,24 @@ function App() {
               <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>
               LIVE
             </span>
+            {user ? (
+  <button onClick={() => { localStorage.removeItem("user"); setUser(null); }}
+    className="bg-[#009270] px-3 py-1 rounded-md text-sm font-bold cursor-pointer">
+    {user} · Logout
+  </button>
+) : (
+  <button onClick={() => setPage("login")}
+    className="bg-[#009270] px-3 py-1 rounded-md text-sm font-bold cursor-pointer">
+    Login
+  </button>
+)}
             <button onClick={() => setSearchOpen(true)}style={{ cursor: "pointer" }}>🔍</button>
             <button onClick={() => setNotifOpen(true)}style={{ cursor: "pointer" }}>🔔</button>
-            <button onClick={() => setMenuOpen(true)}style={{ cursor: "pointer" }}>☰</button>
+            <button onClick={() => user ? setMenuOpen(true) : setPage("login")} style={{ cursor: "pointer" }}>☰</button>
           </div>
         </div>
 
-        <div className="p-4">
+        {page === "login" ? (<Login  onClose={() => setPage("home")} onLogin={(name) => { setUser(name); setPage("home"); }}/>) : ( <div className="p-4">
         {/* --- Score card --- */}
         <div style={{ background: "#0f172a", color: "white", padding: 16, borderRadius: 12 }}>
           <div style={{ display: "flex", justifyContent: "space-between" }}>
@@ -73,8 +87,32 @@ function App() {
           </div>
         </div>
 
+        {/* --- UPCOMING BANNER --- */}
+<button
+  onClick={() => user ? setPage("upcoming") : setPage("login")}
+  className="w-full text-left mt-3 rounded-xl p-4 text-white cursor-pointer shadow-md"
+  style={{ background: "linear-gradient(90deg, #009270, #0f1e2e)" }}>
+  <div className="flex items-center justify-between">
+    <div>
+      <p className="text-xs font-bold tracking-wide opacity-80">
+        📅 UPCOMING MATCHES
+      </p>
+      <p className="text-lg font-bold mt-1">
+        Next matches? 👀
+      </p>
+      <p className="text-sm opacity-80">
+        {user ? "Check who’s playing where →" : "Login to view upcoming matches 🔒"}
+      </p>
+    </div>
+    <span className="bg-white text-[#009270] text-2xl font-bold w-11 h-11 rounded-full flex items-center justify-center animate-pulse">
+      →
+    </span>
+  </div>
+</button>
+
         {/* --- PREDICTION BOX --- */}
-        <div style={{ background: "#fef3c7", padding: 12, borderRadius: 12, marginTop: 12 }}>
+        <div style={{ background: "#fdf9e8", padding: 12, borderRadius: 12, marginTop: 12 , border: "1px solid #fcd34d"
+        }}>
           <b>🎯 Agli Ball Pe Kya Hoga?</b>
           <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
             {["0", "1", "4", "6", "W"].map((g) => (
@@ -83,13 +121,13 @@ function App() {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
                   body: JSON.stringify({ user: "Prachi", guess: g })
-                }).then(() => alert(`Tumne ${g} predict kiya! Lock ho gaya!`));
+                }).then(() => alert(`you predicted ${g} ! Locked!`));
               }} style={{ padding: "10px 14px", borderRadius: 8, border: "1px solid #ccc", background: "white", fontWeight: "bold", cursor: "pointer" }}>
                 {g}
               </button>
             ))}
           </div>
-          <p style={{ fontSize: 12 }}>Sahi hua to +10 points!</p>
+          <p style={{ fontSize: 16 }}>Sahi hua to +10 points!</p>
         </div>
 
         {/* ---BALL BY BALL--- */}
@@ -101,13 +139,17 @@ function App() {
           </div>
         ))}
         </div>
+      )}
       </div>
       {searchOpen && <SearchPage onClose={() => setSearchOpen(false)} />}
       {notifOpen && <NotificationPage onClose={() => setNotifOpen(false)} />}
-      {menuOpen && (<MenuDrawer onClose={() => setMenuOpen(false)} onFunChat={() => {
-        setMenuOpen(false); setChatOpen(true);
-        }} />
-      )}
+      {menuOpen && (
+      <MenuDrawer  onClose={() => setMenuOpen(false)} onFunChat={() => { setMenuOpen(false); setChatOpen(true); }} user={user} onUpcoming={() => { setMenuOpen(false); setPage("upcoming"); }}
+        onLogin={() => { setMenuOpen(false); setPage("login"); }} onLogout={() => {
+        localStorage.removeItem("user"); setUser(null);setPage("home");setMenuOpen(false);
+         }}
+      />
+  )}
         {chatOpen && (<FanChatPanel onClose={() => setChatOpen(false)} chatMsgs={chatMsgs} API_URL={API_URL} 
         />
       )}

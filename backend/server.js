@@ -25,25 +25,49 @@ app.get("/api/health", (req, res) => {
 let predictions = []; // sabki prediction yahan save hogi
 let chats = []; // chat messages yahan save honge
 
-// --- MATCH KA DATA - Mini World ---
-let match = {
-  team1: "Mumbai Strikers",
-  team2: "Delhi Blasters",
-  score: 0,
-  wickets: 0,
-  balls: 0, // total legal balls
-  overs: "0.0",
-  striker: "Rohan",
-  nonStriker: "Arjun",
-  bowler: "Reyansh",
-  lastBalls: [], // pichhli 6 balls
-  commentary: [], // ball-by-ball list
-  battingOrder: ["Rohan", "Arjun", "Vihaan", "Kabir", "Ishaan", "Yash", "Aryan", "Dev", "Ayaan", "Vivaan", "Reyansh"],
-  nextBatter: 2, // 2 player pehle se batting pe hai
-  bowlers: ["Reyansh", "Dev", "Ayaan", "Vivaan", "Kabir"],
-  bowlerIndex: 0,
-  status: "LIVE"
-};
+// --- HISTORY KA MODEL (database me save hoga) ---
+const historySchema = new mongoose.Schema({
+  team1: String,
+  team2: String,
+  score: Number,
+  wickets: Number,
+  overs: String,
+  date: { type: Date, default: Date.now }
+});
+const History = mongoose.model("History", historySchema);
+
+// --- AANE WALE MATCH ---
+const fixtures = [
+  { team1: "Mumbai Strikers", team2: "Delhi Blasters", venue: "Wankhede Stadium" },
+  { team1: "Chennai Kings", team2: "Kolkata Knights", venue: "Chepauk Stadium" },
+  { team1: "Bangalore Royals", team2: "Hyderabad Suns", venue: "Chinnaswamy Stadium" },
+  { team1: "Punjab Lions", team2: "Rajasthan Warriors", venue: "Mohali Stadium" }
+];
+let fixtureIndex = 0;
+
+function newMatch(fixture) {
+  return {
+    team1: fixture.team1,
+    team2: fixture.team2,
+    venue: fixture.venue,
+    score: 0,
+    wickets: 0,
+    balls: 0,
+    overs: "0.0",
+    striker: "Rohan",
+    nonStriker: "Arjun",
+    bowler: "Reyansh",
+    lastBalls: [],
+    commentary: [],
+    battingOrder: ["Rohan", "Arjun", "Vihaan", "Kabir", "Ishaan", "Yash", "Aryan", "Dev", "Ayaan", "Vivaan", "Reyansh"],
+    nextBatter: 2,
+    bowlers: ["Reyansh", "Dev", "Ayaan", "Vivaan", "Kabir"],
+    bowlerIndex: 0,
+    status: "LIVE"
+  };
+}
+
+let match = newMatch(fixtures[fixtureIndex]);
 
 const outcomes = [0, 1, 1, 2, 4, 4, 6, "W", 0, 1];
 
@@ -109,9 +133,27 @@ setInterval(() => {
   if (match.lastBalls.length > 6) match.lastBalls.shift();
   match.commentary.unshift(ballData); // sabse nayi ball sabse upar
 
-  // 10 wicket ya 120 ball (20 over) pe match khatam
-  if (match.wickets >= 10 || match.balls >= 120) {
+    if (match.wickets >= 10 || match.balls >= 120) {
     match.status = "COMPLETED";
+
+    // History me save karo
+    History.create({
+      team1: match.team1,
+      team2: match.team2,
+      score: match.score,
+      wickets: match.wickets,
+      overs: match.overs
+    }).then(() => console.log("History save ho gaya"))
+      .catch((err) => console.log("History save nahi hua:", err.message));
+
+    // 10 second baad agla match shuru karo
+    setTimeout(() => {
+      fixtureIndex = (fixtureIndex + 1) % fixtures.length;
+      match = newMatch(fixtures[fixtureIndex]);
+      predictions = [];
+      io.emit("score", match);
+      console.log("Naya match shuru:", match.team1, "vs", match.team2);
+    }, 10000);
   }
 
   io.emit("ball", ballData);
@@ -121,6 +163,21 @@ setInterval(() => {
 
 app.get("/api/matches/demo", (req, res) => {
   res.json(match);
+});
+
+// History dekhna
+app.get("/api/history", async (req, res) => {
+  const data = await History.find().sort({ date: -1 });
+  res.json(data);
+});
+
+// Aane wale match dekhna
+app.get("/api/matches/upcoming", (req, res) => {
+  const upcoming = [];
+  for (let i = 1; i < fixtures.length; i++) {
+    upcoming.push(fixtures[(fixtureIndex + i) % fixtures.length]);
+  }
+  res.json(upcoming);
 });
 
 // 1. Prediction karna

@@ -1,14 +1,14 @@
 import "./menudrawer.css";
 
-function MenuDrawer({ onClose, onFunChat }) {
+function MenuDrawer({ onClose, onFunChat, user, onLogout, onLogin }) {
   return (
     <div className="menu-overlay" onClick={onClose}>
       <aside className="menu-drawer" onClick={(e) => e.stopPropagation()}>
         <div className="menu-head">
           <div className="menu-avatar">👤</div>
           <div className="menu-user">
-            <p className="menu-name">Guest User</p>
-            <p className="menu-sub">Krikbuzz Fan</p>
+            <p className="menu-name">{user ? user : "Guest User"}</p>
+            <p className="menu-sub">{user ? "Logged in" : "Krikbuzz Fan"}</p>
           </div>
           <button className="menu-close" onClick={onClose}>✕</button>
         </div>
@@ -25,9 +25,15 @@ function MenuDrawer({ onClose, onFunChat }) {
           </button>
         </nav>
 
-        <button className="menu-logout">
-          <span>🚪</span> Log Out
-        </button>
+        {user ? (
+          <button className="menu-logout" onClick={onLogout}>
+            <span>🚪</span> Log Out
+          </button>
+        ) : (
+          <button className="menu-logout" onClick={onLogin}>
+            <span>🔑</span> Log In
+          </button>
+        )}
       </aside>
     </div>
   );

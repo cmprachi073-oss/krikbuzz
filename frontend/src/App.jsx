@@ -116,11 +116,11 @@ if (!match && page !== "login") return <h2>Loading match...</h2>;
           <b>🎯 Agli Ball Pe Kya Hoga?</b>
           <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
             {["0", "1", "4", "6", "W"].map((g) => (
-              <button key={g} onClick={() => {
-                fetch(`${API_URL}/api/predict`,  {
+                <button key={g} onClick={() => {if (!user) { setPage("login"); return; }
+                    fetch(`${API_URL}/api/predict`, {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ user: "Prachi", guess: g })
+                  body: JSON.stringify({ user: "user", guess: g })
                 }).then(() => alert(`you predicted ${g} ! Locked!`));
               }} style={{ padding: "10px 14px", borderRadius: 8, border: "1px solid #ccc", background: "white", fontWeight: "bold", cursor: "pointer" }}>
                 {g}
